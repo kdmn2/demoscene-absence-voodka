@@ -28,6 +28,8 @@ y2_max EQU VK_RENDER_HEIGHT
 %undef vk_processorek_nevosolek_draw_triangle
 %undef vk_processorek_nevosolek_draw_triangle_asm
 
+; The P4 rasterizer ends in a note section when assembled as ELF.
+section .text
 %define p8_exact_face_kernel test_p8_exact_face_kernel
 %include "p8_exact_face_kernel.inc"
 %undef p8_exact_face_kernel

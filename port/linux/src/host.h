@@ -1,6 +1,8 @@
 // host.h - the Linux host behind the shared NASM demo core.
 #pragma once
 
+#include "enhanced.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -26,6 +28,7 @@ struct Options {
     bool noAudio = false;
     bool fast = false;                  // unpaced; the frame counter is the clock
     bool headless = false;              // no window
+    EnhancedOptions enhanced;
     const char* recordDir = nullptr;
     const char* replayPath = nullptr;   // per-retrace ModPos trace
     uint32_t recordFrom = 0;            // ModPos window, inclusive

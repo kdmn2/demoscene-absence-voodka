@@ -18,6 +18,7 @@ uint8_t g_palette[kPaletteBytes];       // 6-bit VGA DAC values
 
 std::FILE* g_frames = nullptr;
 std::FILE* g_meta = nullptr;
+std::FILE* g_rgba = nullptr;            // what the Enhanced renderer showed
 
 void draw() {
     SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
@@ -38,12 +39,13 @@ void write(std::FILE* file, const void* data, size_t bytes) {
 }
 
 // Same files as the Windows recorder, so frames2img and friends read both.
-void record() {
+void record(const uint32_t* shown) {
     const uint32_t modpos = lastModPos();
     if (modpos > g_options.recordThrough) quit(0);
     if (modpos < g_options.recordFrom) return;
     write(g_frames, framebuffer(), kFrameBytes);
     write(g_frames, g_palette, kPaletteBytes);
+    if (g_rgba) write(g_rgba, shown, kFrameBytes * 4);
     const uint64_t frame = frameCounter();
     write(g_meta, &frame, sizeof frame);
     write(g_meta, &modpos, sizeof modpos);
@@ -57,6 +59,7 @@ void videoInit() {
             fatal("cannot create '%s': %s", g_options.recordDir, SDL_GetError());
         g_frames = createIn(g_options.recordDir, "frames.raw");
         g_meta = createIn(g_options.recordDir, "frames.meta");
+        if (g_options.enhanced.enabled) g_rgba = createIn(g_options.recordDir, "frames.rgba");
         const uint32_t version = 2;
         write(g_meta, "VPMD", 4);
         write(g_meta, &version, 4);
@@ -78,7 +81,7 @@ void videoInit() {
     SDL_SetRenderLogicalPresentation(g_renderer, kWidth, height,
         g_options.aspect43 ? SDL_LOGICAL_PRESENTATION_LETTERBOX
                            : SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
-    g_texture = SDL_CreateTexture(g_renderer, SDL_PIXELFORMAT_XRGB8888,
+    g_texture = SDL_CreateTexture(g_renderer, SDL_PIXELFORMAT_RGBX32,
                                   SDL_TEXTUREACCESS_STREAMING, kWidth, kHeight);
     if (!g_texture) fatal("cannot create the screen texture: %s", SDL_GetError());
     SDL_SetTextureScaleMode(g_texture, SDL_SCALEMODE_NEAREST);
@@ -86,9 +89,12 @@ void videoInit() {
 }
 
 void videoShutdown() {
-    if (g_frames && (std::fclose(g_frames) != 0 || std::fclose(g_meta) != 0))
-        std::fputs("voodka: frame recording is incomplete\n", stderr);
-    g_frames = g_meta = nullptr;
+    bool complete = true;
+    for (std::FILE** file : {&g_frames, &g_meta, &g_rgba}) {
+        if (*file && std::fclose(*file) != 0) complete = false;
+        *file = nullptr;
+    }
+    if (!complete) std::fputs("voodka: frame recording is incomplete\n", stderr);
     SDL_DestroyTexture(g_texture);
     SDL_DestroyRenderer(g_renderer);
     SDL_DestroyWindow(g_window);
@@ -117,26 +123,23 @@ void videoPumpEvents() {
 }
 
 void videoPresent() {
-    if (g_frames) record();
+    static uint32_t converted[kFrameBytes];
+    auto* shown = reinterpret_cast<const uint32_t*>(enhancedFrame(framebuffer(), g_palette));
+    if (!shown && (g_window || g_rgba)) {
+        uint32_t colors[256];
+        for (int i = 0; i < 256; ++i) {
+            const auto widen = [](uint32_t dac) { return (dac * 255 + 31) / 63; };
+            colors[i] = widen(g_palette[i * 3]) | widen(g_palette[i * 3 + 1]) << 8 |
+                        widen(g_palette[i * 3 + 2]) << 16 | 0xff000000u;
+        }
+        const uint8_t* source = framebuffer();
+        for (size_t i = 0; i < kFrameBytes; ++i) converted[i] = colors[source[i]];
+        shown = converted;
+    }
+    if (g_frames) record(shown);
     if (!g_window) return;
     videoPumpEvents();
-
-    uint32_t colors[256];
-    for (int i = 0; i < 256; ++i) {
-        const auto widen = [](uint32_t dac) { return (dac * 255 + 31) / 63; };
-        colors[i] = 0xff000000u | widen(g_palette[i * 3]) << 16 |
-                    widen(g_palette[i * 3 + 1]) << 8 | widen(g_palette[i * 3 + 2]);
-    }
-    void* pixels;
-    int pitch;
-    if (SDL_LockTexture(g_texture, nullptr, &pixels, &pitch)) {
-        const uint8_t* source = framebuffer();
-        for (int y = 0; y < kHeight; ++y) {
-            auto* row = reinterpret_cast<uint32_t*>(static_cast<uint8_t*>(pixels) + y * pitch);
-            for (int x = 0; x < kWidth; ++x) row[x] = colors[*source++];
-        }
-        SDL_UnlockTexture(g_texture);
-    }
+    SDL_UpdateTexture(g_texture, nullptr, shown, kWidth * 4);
     draw();
 }
 

@@ -12885,7 +12885,7 @@ private:
         }
         if (tapCount == 0) return fallbackToTrilinear();
 
-        double levelRgb[2][3]{};
+        double levelRgb[2][4]{};
         double levelWeightSum[2]{};
         uint64_t indexedTexelTaps = 0;
         for (uint32_t tapIndex = 0; tapIndex < tapCount; ++tapIndex) {

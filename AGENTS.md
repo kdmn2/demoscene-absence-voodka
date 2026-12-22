@@ -8,8 +8,8 @@
 
 ## Linux build
 
-- `port/linux/` is a standalone CMake project (SDL3 host) that assembles the shared NASM core unchanged as ELF64; read `port/linux/README.md` first. Build: `cmake -S port/linux -B port/linux/build && cmake --build port/linux/build`; test: `ctest --test-dir port/linux/build`.
-- Changes to shared `engine/` or `demo/` assembly affect both platforms.
+- `port/linux/` is a standalone CMake project (SDL3 host) that assembles the shared NASM core unchanged as ELF64 and compiles the shared Enhanced renderer; read `port/linux/README.md` first. Build: `cmake -S port/linux -B port/linux/build && cmake --build port/linux/build`; test: `ctest --test-dir port/linux/build`.
+- Changes to shared `engine/`, `demo/` or `platform/enhanced_*` code affect both platforms.
 
 ## Build and test
 

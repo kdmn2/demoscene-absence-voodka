@@ -24,9 +24,18 @@ void usage(std::FILE* out) {
         "  --modpos N             start the music at order<<8|row\n"
         "  --ms N                 start the music at N milliseconds\n"
         "  --help                 show this text\n\n"
+        "renderer:\n"
+        "  --renderer NAME        exact (the original look, default) or enhanced\n"
+        "  --aa MODE              none, coverage4, adaptive, ssaa2 (default) or ssaa4\n"
+        "  --post-aa MODE         none (default) or fxaa\n"
+        "  --texture-filter MODE  bilinear (default) or nearest\n"
+        "  --lighting             experimental lighting; changes the look\n"
+        "  --fixed-quality        never lower the resolution to keep up\n"
+        "  --workers N            render threads, 1-8 (default: one per CPU)\n\n"
         "keys: Esc quits, Space pauses, F or F11 toggles fullscreen\n\n"
         "development:\n"
-        "  --record DIR           write frames.raw and frames.meta\n"
+        "  --record DIR           write frames.raw and frames.meta (plus frames.rgba\n"
+        "                         with the Enhanced renderer)\n"
         "  --record-from N        first ModPos to record\n"
         "  --record-through N     last ModPos to record, then exit\n"
         "  --fast                 run unpaced and silent, 70 frames per song second\n"
@@ -58,7 +67,17 @@ int sceneNumber(const char* text) {
     badUsage("no such scene:", text);
 }
 
+template <class T> struct Choice { const char* name; T value; };
+template <class T, size_t N>
+T choose(const char* text, const Choice<T> (&choices)[N]) {
+    for (const auto& choice : choices)
+        if (!std::strcmp(text, choice.name)) return choice.value;
+    badUsage("unknown value", text);
+}
+
 void parse(int argc, char** argv) {
+    EnhancedOptions& enhanced = g_options.enhanced;
+    const char* needsEnhanced = nullptr;
     for (int i = 1; i < argc; ++i) {
         const char* arg = argv[i];
         const auto is = [&](const char* name) { return !std::strcmp(arg, name); };
@@ -73,6 +92,31 @@ void parse(int argc, char** argv) {
         else if (is("--scene")) g_options.scene = sceneNumber(value());
         else if (is("--modpos")) g_options.startModPos = number(value());
         else if (is("--ms")) g_options.startMs = number(value());
+        else if (is("--renderer"))
+            enhanced.enabled = choose<bool>(value(), {{"exact", false}, {"enhanced", true}});
+        else if (is("--aa")) {
+            needsEnhanced = arg;
+            enhanced.aa = choose<AntiAliasing>(value(), {
+                {"none", AntiAliasing::None}, {"coverage4", AntiAliasing::Coverage4},
+                {"adaptive", AntiAliasing::Adaptive}, {"ssaa2", AntiAliasing::Ssaa2},
+                {"ssaa4", AntiAliasing::Ssaa4}});
+        } else if (is("--post-aa")) {
+            needsEnhanced = arg;
+            enhanced.fxaa = choose<bool>(value(), {{"none", false}, {"fxaa", true}});
+        } else if (is("--texture-filter")) {
+            needsEnhanced = arg;
+            enhanced.nearest = choose<bool>(value(), {{"bilinear", false}, {"nearest", true}});
+        } else if (is("--lighting")) {
+            needsEnhanced = arg;
+            enhanced.lighting = true;
+        } else if (is("--fixed-quality")) {
+            needsEnhanced = arg;
+            enhanced.fixedQuality = true;
+        } else if (is("--workers")) {
+            needsEnhanced = arg;
+            enhanced.workers = number(value());
+            if (enhanced.workers < 1 || enhanced.workers > 8) badUsage("not 1 to 8:", argv[i]);
+        }
         else if (is("--record")) g_options.recordDir = value();
         else if (is("--record-from")) g_options.recordFrom = number(value());
         else if (is("--record-through")) g_options.recordThrough = number(value());
@@ -84,6 +128,8 @@ void parse(int argc, char** argv) {
         }
         else badUsage("unknown option", arg);
     }
+    if (needsEnhanced && !enhanced.enabled)
+        badUsage("--renderer enhanced is required for", needsEnhanced);
     const char* silent = std::getenv("VOODKA_NOAUDIO");
     if (silent && *silent && std::strcmp(silent, "0")) g_options.noAudio = true;
 }
@@ -100,6 +146,7 @@ int main(int argc, char** argv) {
     else if (g_options.scene) audioSeekModPos(vk::kSceneCatalog[g_options.scene - 1].startModPos);
 
     videoInit();
+    enhancedInit();
     if (vk_simd_init(0) < 0) fatal("CPU detection failed");
     clockInit();
     audioStart();
