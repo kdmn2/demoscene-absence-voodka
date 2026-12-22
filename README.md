@@ -12,6 +12,12 @@ release as archival material. The original trees are provenance, not build
 scratch space; all active development happens under `port/` and `docs/`.
 
 
+## Linux
+
+This fork adds a native Linux build using SDL3. See
+[`port/linux/README.md`](port/linux/README.md). The rest of this document
+describes the Windows port it is based on.
+
 ## The short version
 
 ```powershell

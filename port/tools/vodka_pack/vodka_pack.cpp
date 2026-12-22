@@ -24,6 +24,11 @@
 
 namespace fs = std::filesystem;
 
+#ifndef _WIN32
+#include <strings.h>
+#define _stricmp strcasecmp
+#endif
+
 static std::vector<std::string> readManifest(const std::string& path, int& count) {
     std::vector<std::string> files;
     std::ifstream in(path);

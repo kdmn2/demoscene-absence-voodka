@@ -47,7 +47,7 @@ function(voodka_enable_repo_root_fallback target)
 endfunction()
 
 if(NOT WIN32)
-    message(FATAL_ERROR "VOODKA port currently targets Windows only (Win32 x64).")
+    message(FATAL_ERROR "This project is the Windows x64 port. For Linux, configure port/linux instead.")
 endif()
 
 enable_language(RC)

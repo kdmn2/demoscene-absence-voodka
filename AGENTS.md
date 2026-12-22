@@ -6,6 +6,11 @@
 - `demoscene-absence-voodka-master/` is the working archival source tree — edit here for original-source changes. `reference/source/demoscene-absence-voodka-master/` is a byte-identical read-only mirror and `reference/release/` is the shipped 1996 release; never modify either.
 - There is no root-level `CODE/`, `VIRTUAL/`, or `NFO/`; those live inside `demoscene-absence-voodka-master/`.
 
+## Linux build
+
+- `port/linux/` is a standalone CMake project (SDL3 host) that assembles the shared NASM core unchanged as ELF64; read `port/linux/README.md` first. Build: `cmake -S port/linux -B port/linux/build && cmake --build port/linux/build`; test: `ctest --test-dir port/linux/build`.
+- Changes to shared `engine/` or `demo/` assembly affect both platforms.
+
 ## Build and test
 
 - `.\port\build.ps1 -Config Release` — locates VS2022/2026 via vswhere, applies vcvars, configures CMake and builds. Needs PowerShell 7+, CMake 3.24+, Python 3 for payload areas; NASM and libxmp are vendored in `modules/`. Output: `port/build/Release/bin/Release/`.
