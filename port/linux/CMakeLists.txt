@@ -43,13 +43,12 @@ include(cmake/StageDane.cmake)
 voodka_stage_dane("${MANIFEST}" "${LINKER_DIR}/DANE" "${DANE}" DANE_INPUTS)
 
 set(ASSET_IDS "${GEN}/vodka_asset_ids.inc")
-execute_process(
-    COMMAND "${CMAKE_COMMAND}"
-            "-DVOODKA_ASSET_MANIFEST=${MANIFEST}"
-            "-DVOODKA_ASSET_ROOT=${DANE}"
-            "-DVOODKA_ASSET_IDS_OUTPUT=${ASSET_IDS}"
-            -P "${PORT}/tools/vodka_pack/vodka_asset_ids.cmake"
-    COMMAND_ERROR_IS_FATAL ANY)
+# Called in-process: run as a script, it fails before CMake 4 for want of a policy.
+include("${PORT}/tools/vodka_pack/vodka_asset_ids.cmake")
+voodka_generate_asset_ids("${MANIFEST}" "${DANE}" "${ASSET_IDS}" _ids_ok _ids_error)
+if(NOT _ids_ok)
+    message(FATAL_ERROR "Cannot generate VODKA asset IDs: ${_ids_error}")
+endif()
 
 add_executable(vodka_pack "${PORT}/tools/vodka_pack/vodka_pack.cpp")
 add_executable(sin_tables "${PORT}/tools/vodka_pack/sin_tables.cpp")
