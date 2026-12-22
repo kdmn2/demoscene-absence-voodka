@@ -232,7 +232,7 @@ set_source_files_properties("${GEN}/assets.asm" PROPERTIES
     OBJECT_DEPENDS "${ARCHIVE};${MUSIC}")
 
 add_library(voodka_host STATIC
-    src/abi_bridge.cpp src/audio.cpp src/clock.cpp src/enhanced.cpp src/services.cpp src/video.cpp "${GEN}/assets.asm")
+    src/abi_bridge.cpp src/audio.cpp src/clock.cpp src/enhanced.cpp src/services.cpp src/settings.cpp src/video.cpp "${GEN}/assets.asm")
 target_include_directories(voodka_host PUBLIC src "${DEMO}/timeline" "${ENGINE}/audio")
 target_compile_options(voodka_host PRIVATE
     $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra>)

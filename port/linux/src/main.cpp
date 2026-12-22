@@ -17,6 +17,7 @@ void usage(std::FILE* out) {
     std::fputs(
         "VOODKA by Absence (1996), native Linux port\n\n"
         "usage: voodka [options]\n"
+        "  --gui                  choose the settings on a screen first\n"
         "  --fullscreen           start in fullscreen\n"
         "  --aspect               4:3 picture, as on a CRT (default: square pixels)\n"
         "  --no-audio             run without sound (also VOODKA_NOAUDIO=1)\n"
@@ -75,7 +76,11 @@ T choose(const char* text, const Choice<T> (&choices)[N]) {
     badUsage("unknown value", text);
 }
 
-void parse(int argc, char** argv) {
+// Returns whether to show the settings screen.
+bool parse(int argc, char** argv) {
+    bool gui = false;
+    for (int i = 1; i < argc; ++i) gui |= !std::strcmp(argv[i], "--gui");
+    if (gui) settingsLoad();            // first, so that other options override it
     EnhancedOptions& enhanced = g_options.enhanced;
     const char* needsEnhanced = nullptr;
     for (int i = 1; i < argc; ++i) {
@@ -86,6 +91,7 @@ void parse(int argc, char** argv) {
             return argv[i];
         };
         if (is("--help") || is("-h")) { usage(stdout); std::exit(0); }
+        else if (is("--gui")) continue;
         else if (is("--fullscreen")) g_options.fullscreen = true;
         else if (is("--aspect")) g_options.aspect43 = true;
         else if (is("--no-audio")) g_options.noAudio = true;
@@ -128,16 +134,18 @@ void parse(int argc, char** argv) {
         }
         else badUsage("unknown option", arg);
     }
-    if (needsEnhanced && !enhanced.enabled)
+    if (gui && g_options.headless) badUsage("--headless has no window for", "--gui");
+    if (needsEnhanced && !enhanced.enabled && !gui)
         badUsage("--renderer enhanced is required for", needsEnhanced);
     const char* silent = std::getenv("VOODKA_NOAUDIO");
     if (silent && *silent && std::strcmp(silent, "0")) g_options.noAudio = true;
+    return gui;
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
-    parse(argc, argv);
+    if (parse(argc, argv)) settingsScreen();
 
     uint8_t* arena = arenaInit();
     audioInit();

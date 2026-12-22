@@ -83,6 +83,10 @@ uint32_t audioTotalFrames();
 // Produces the next sample-continuous stereo frames; silence after the end.
 void audioRender(int16_t* out, uint32_t frames);
 
+// ---- settings.cpp -----------------------------------------------------------
+void settingsLoad();                    // what --gui saved last time, if anything
+void settingsScreen();                  // edits g_options; may not return: quits on Esc
+
 // ---- video.cpp --------------------------------------------------------------
 void videoInit();
 void videoShutdown();

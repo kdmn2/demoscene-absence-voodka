@@ -17,8 +17,14 @@ cmake --build port/linux/build -j
 port/linux/build/voodka
 ```
 
-The binary contains all data and music. `voodka --help` lists the options.
+The binary contains all data and music. `voodka --gui` shows a settings screen first,
+and `voodka --help` lists the same settings as options.
 Esc quits, Space pauses, F or F11 toggles fullscreen.
+
+The settings screen works with the arrow keys and Enter or with the mouse. Start
+saves the choices in `~/.local/share/voodka/settings.ini` for the next `--gui`;
+without `--gui` they are ignored. Other options given with `--gui` change what
+the screen starts with.
 
 ## Enhanced renderer
 
@@ -59,6 +65,7 @@ for Linux. It needs about 20 functions from its platform; `src/` provides them:
 | `clock.cpp` | 70 Hz retrace emulation, timeline replay |
 | `audio.cpp` | feeds the NASM tracker/mixer to SDL and derives the song position |
 | `video.cpp` | palette conversion, window, keys, frame recorder |
+| `settings.cpp` | the `--gui` settings screen |
 | `enhanced.cpp` | sets up the shared C++ Enhanced renderer |
 | `abi_bridge.cpp` | connects that renderer to the assembly |
 | `main.cpp` | command line and startup |
