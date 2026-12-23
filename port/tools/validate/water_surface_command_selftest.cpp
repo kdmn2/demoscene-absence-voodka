@@ -252,10 +252,11 @@ bool renderPaired(bool withWater, uint16_t scene, uint16_t domain,
     if (!expect(vk_enhanced_begin_frame(&surface.frame, surface.worker.get()) == 1,
                 "capture begin frame failed"))
         return false;
+    // The command points into these until the frame ends.
+    std::vector<float> field;
+    std::vector<uint8_t> source;
     if (withWater) {
         const uint64_t epoch = vk_enhanced_get_palette_epoch();
-        std::vector<float> field;
-        std::vector<uint8_t> source;
         fillSceneBuffers(scene, field, source);
         VoodkaWaterSurfaceCommandV1 command = makeCommand(
             field.data(), source.data(), surface.pixels, epoch, scene, domain,
